@@ -5,12 +5,19 @@
 #include <vector>
 #include <queue>
 #include <algorithm>
+#include "tree_traversal.hpp"
 
 template <typename E>
 class LinkedBinaryTree{
     protected:
         class Node {
-            // practice writing code yourself and match with slides
+            public:
+                E elem;
+                Node* parent;
+                Node* left{nullptr};
+                Node* right{nullptr};
+
+                Node(E e, Node* p=nullptr): elem(e), parent(p) {};
         };// end of Node class
 
     protected:
@@ -20,7 +27,8 @@ class LinkedBinaryTree{
     public:
         class Position {
             private:
-                // practice writing code yourself and match with slides
+                Node* node;
+                friend class LinkedBinaryTree;
             public:
                 // Wraps a Node* pointer 
                 //(default is nullptr)
@@ -28,118 +36,228 @@ class LinkedBinaryTree{
 
                 // operator (based on node pointer)
                 bool operator==(Position other) const{
-                    // practice writing code yourself and match with slides
+                    return node == other.node;
                 }
                 bool operator!=(Position other) const{
-                    // practice writing code yourself and match with slides
+                    return node != other.node;
                 }
                 bool is_null() const{
-                    // practice writing code yourself and match with slides
+                    return node == nullptr;
                 }
                 bool is_root() const{
-                    // practice writing code yourself and match with slides
+                    return node->parent == nullptr;
                 }
                 bool is_external() const{
-                    // practice writing code yourself and match with slides
+                    return node->left == nullptr && node->right == nullptr; 
                 }
                 E& element(){ // get reference to element
-                    // practice writing code yourself and match with slides
+                    return node->elem;
                 }
                 const E& element() const{
-                    // practice writing code yourself and match with slides
+                    return node->elem;
                 }
 
                 Position parent() const{
-                    // practice writing code yourself and match with slides
+                    return Position(node->parent);
                 }
                 Position left() const{
-                    // practice writing code yourself and match with slides
+                    return Position(node->left);
                 }
                 Position right() const{
-                    // practice writing code yourself and match with slides
+                    return Position(node->right);
                 }
                 
                 std::vector<Position> children() const{
-                    // practice writing code yourself and match with slides
+                    std::vector<Position> result;
+
+                    if (node->left != nullptr) {
+                        result.push_back(Position(node->left));
+                    }
+
+                    if (node->right != nullptr) {
+                        result.push_back(Position(node->right));
+                    }
+
+                    return result;
                 }
+
                 int num_children() const{
-                    // practice writing code yourself and match with slides
+                    int result{0};
+
+                    if (node->left != nullptr) result++;
+                    if (node->right != nullptr) result++;
+
+                    return result;
                 }
         };  // end of Position class
         LinkedBinaryTree() = default; //tree with zero nodes
         int size() const{
-            // practice writing code yourself and match with slides
+            return sz;
         }
         bool empty() const{
-            // practice writing code yourself and match with slides
+           return sz == 0;
         }
         Position root() const{
-            // practice writing code yourself and match with slides
+            return Position(rt);
         }
         std::vector<Position> positions() const{
-            // practice writing code yourself and match with slides
+            std::vector<Position> gather;
+            if (rt) inorder(Position(rt), gather);
+
+            return gather;
         }
         void add_root(const E& e=E()){
-            // practice writing code yourself and match with slides
+            auto new_node = new Node{e};
+
+            rt = new_node;
+
+            if (sz == 0) sz = 1;
         }
         void add_left(Position p, const E& e){
-            // practice writing code yourself and match with slides
+            auto new_node = new Node{e, p.node};
+
+            p.node->left = new_node;
+            sz++;
         }
         void add_right(Position p, const E& e){
-            // practice writing code yourself and match with slides
+            auto new_node = new Node{e, p.node};
+
+            p.node->right = new_node;
+            sz++;
         }
 
-        void erase(Position p){
-            // practice writing code yourself and match with slides
+        void erase(Position p) {
+            Node* nd = p.node;
+
+            Node* child{nd->left==nullptr ? nd->right : nd->left}; 
+            
+            //at most one child 
+            if (child != nullptr) 
+                child->parent = nd->parent; 
+            //update node's parent's  
+            if (nd == rt) 
+                rt = child; 
+            else if (nd->parent->left == nd) //left 
+                nd->parent->left = child; 
+            else 
+                nd->parent->right = child; //right 
+            sz--; 
+            delete nd; 
         }
 
         void attach(Position p, LinkedBinaryTree& left, LinkedBinaryTree& right){
-            // practice writing code yourself and match with slides
+            Node* nd = p.node;
+
+            nd->left = left.rt;
+            nd->right = right.rt;
+
+            sz += left.sz + right.sz;
+
+            if (left.rt)
+                left.rt->parent = nd;
+            if (right.rt)
+                right.rt->parent = nd;
+            
+            left.rt = right.rt = nullptr;
+            left.sz = right.sz = 0;
         }
     // ------------- Rule-of-five support ----------------
     private:
         void tear_down(Node* nd){
-            // practice writing code yourself and match with slides
+            if (nd != nullptr) {
+                tear_down(nd->left);
+                tear_down(nd->right);
+                delete nd;
+            }
         }
         static Node* clone(Node* model){
-            // practice writing code yourself and match with slides
+            if (model == nullptr) return nullptr;
+
+            Node* new_root = new Node(model->element);
+
+            new_root->left = clone(model->left);
+            if (new_root->left)
+                new_root->left->parent = new_root;
+            
+            new_root->right = clone(model->right);
+            if (new_root->right)
+                new_root->right->parent = new_root;
         }
 
     public:
         ~LinkedBinaryTree(){
-            // practice writing code yourself and match with slides
+            tear_down(rt);
         }
         
         // copy constructor and copy assignment
-        LinkedBinaryTree(const LinkedBinaryTree& other){
-            // practice writing code yourself and match with slides
-        }
+        LinkedBinaryTree(const LinkedBinaryTree& other): sz{other.sz}, rt{clone(other.rt)} {};
 
         LinkedBinaryTree& operator=(const LinkedBinaryTree& other){
-            // practice writing code yourself and match with slides
+            if (this != &other) {
+                tear_down(rt);
+                rt = clone(other.rt);
+                sz = other.sz;
+            }
+
+            return *this;
         }
 
         // move constructor and move assignment
-        LinkedBinaryTree(LinkedBinaryTree&& other){
-            // practice writing code yourself and match with slides
+        LinkedBinaryTree(LinkedBinaryTree&& other): sz{other.sz}, rt{other.rt} {
+            other.sz = 0;
+            other.rt = nullptr;
         }
 
         LinkedBinaryTree& operator=(LinkedBinaryTree&& other){
-            // practice writing code yourself and match with slides
+            if (this != &other) {
+                std::swap(sz, other.sz);
+                std::swap(rt, other.rt);
+            }
+
+            return *this;
         }
 
     // ******************* Assignment ******************* 
     private:
         // Helper functions in case you want to write
+        int count_left_leaves_rec(Node* nd) const {
+            if (nd == nullptr) {
+                return 0;
+            }
 
-    public:
-        int count_left_leaves() const{
-            // ToDo (use recursion)
-            //count nodes that are leaves in a binary tree and that are the left child of their respective parent. The root is not counted.
+            int count = 0;
+
+            // Check if the current node is a left leaf
+            if (nd->left == nullptr && nd->right == nullptr && nd->parent != nullptr && nd->parent->left == nd) {
+                count++;
+            }
+
+            return count + count_left_leaves_rec(nd->left) + count_left_leaves_rec(nd->right);
         }
 
+    public:
+        // count nodes that are leaves in a binary tree and that are the left child of their respective parent. The root is not counted.
+        int count_left_leaves() const{
+            return count_left_leaves_rec(rt);
+        }
+
+        //count nodes that are leaves in a binary tree and that are the left child of their respective parent. The root is not counted.
         int count_left_leaves_bfs() const {
-            // ToDo (use breadth first search)
-            //count nodes that are leaves in a binary tree and that are the left child of their respective parent. The root is not counted.
+            std::vector<Position> nodes;
+            breadthfirst(root(), nodes);
+
+            int count = 0;
+
+            for (const Position& pos : nodes) {
+                if (pos.is_null() || pos.is_root()) {
+                    continue; // Skip null positions and the root
+                }
+
+                if (pos.is_external() && pos.parent().left() == pos) {
+                    count++;
+                }
+            }
+
+            return count;
         }
 };
