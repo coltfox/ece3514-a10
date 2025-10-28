@@ -4,9 +4,14 @@
 #include <iostream>
 #include <vector>
 #include <queue>
+#include <deque>
 #include <algorithm>
-#include "tree_traversal.hpp"
 
+template <typename Position, typename Container>
+void inorder(Position p, Container& visited);
+
+template <typename Position, typename Container>
+void breadthfirst(Position p, Container& visited);
 template <typename E>
 class LinkedBinaryTree{
     protected:
@@ -261,3 +266,28 @@ class LinkedBinaryTree{
             return count;
         }
 };
+
+
+template <typename Position, typename Container>
+void inorder(Position p, Container& visited) {
+    if (!p.is_null()) {
+        inorder(p.left(), visited);
+        visited.push_back(p);
+        inorder(p.right(), visited);
+    }
+}
+
+template <typename Position, typename Container>
+void breadthfirst(Position p, Container& visited) {
+    if (!p.is_null()) {
+        std::queue<Position> fringe;
+        fringe.push(p);
+        while (!fringe.empty()) {
+            Position curr = fringe.front();
+            fringe.pop();
+            visited.push_back(curr);
+            for (Position c : curr.children())
+                fringe.push(c);
+        }
+    }
+}
